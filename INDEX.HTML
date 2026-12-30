@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculator</title>
+  <style>
+    body {
+      background: #121212;
+      font-family: Arial, sans-serif;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .calculator {
+      background: #242424;
+      padding: 20px;
+      border-radius: 20px;
+      width: 280px;
+    }
+    #display {
+      background: #111;
+      color: white;
+      text-align: right;
+      padding: 16px;
+      font-size: 30px;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 18px 0;
+      font-size: 20px;
+      background: #383838;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.3); }
+    .operator { background: #f59e0b; color: #111; }
+    .clear { background: #dc2626; }
+    .zero { grid-column: span 2; }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div id="display" aria-live="polite">0</div>
+    <div class="keys" id="keys">
+      <button class="clear" data-key="C">C</button>
+      <button data-key="DEL">⌫</button>
+      <button class="operator" data-key="/">÷</button>
+      <button class="operator" data-key="*">×</button>
+      <button>7</button><button>8</button><button>9</button>
+      <button class="operator" data-key="-">−</button>
+      <button>4</button><button>5</button><button>6</button>
+      <button class="operator" data-key="+">+</button>
+      <button>1</button><button>2</button><button>3</button>
+      <button class="operator" data-key="=">=</button>
+      <button class="zero">0</button>
+      <button>.</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById("display");
+    let current = "0";
+    let previous = null;
+    let operator = null;
+    let fresh = true;
+
+    function calculate(a, b, op) {
+      switch (op) {
+        case "+": return a + b;
+        case "-": return a - b;
+        case "*": return a * b;
+        case "/": return b === 0 ? NaN : a / b;
+      }
+    }
+
+    function press(key) {
+      if (key === "C") {
+        current = "0";
+        previous = operator = null;
+        fresh = true;
+      } else if (key === "DEL") {
+        if (!fresh) current = current.slice(0, -1) || "0";
+      } else if (/^[0-9.]$/.test(key)) {
+        if (fresh || current === "Error") {
+          current = "0";
+          fresh = false;
+        }
+        if (key === "." && !current.includes(".")) current += ".";
+        else if (key !== ".") current = current === "0" ? key : current + key;
+      } else if (["+", "-", "*", "/", "="].includes(key)) {
+        if (current === "Error") return;
+        if (operator && !fresh) {
+          const result = calculate(previous, Number(current), operator);
+          current = Number.isFinite(result)
+            ? String(Number(result.toPrecision(12))) : "Error";
+        }
+        if (key === "=" || current === "Error") {
+          previous = operator = null;
+        } else {
+          previous = Number(current);
+          operator = key;
+        }
+        fresh = true;
+      }
+      display.textContent = current;
+    }
+
+    document.getElementById("keys").addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (button) press(button.dataset.key || button.textContent);
+    });
+
+    document.addEventListener("keydown", event => {
+      const key = ({ Enter: "=", Backspace: "DEL", Escape: "C" })[event.key] || event.key;
+      if (/^[0-9.+*/=-]$/.test(key) || ["DEL", "C"].includes(key)) {
+        event.preventDefault();
+        press(key);
+      }
+    });
+  </script>
+</body>
+</html>
